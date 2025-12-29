@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_student %}My Complaints{% else %}Manage Complaints{% endif %} - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>{% if is_student %}My Complaints{% else %}Manage Complaints{% endif %}</h2>
+    {% if is_student %}
+    <button class="btn btn-primary" onclick="document.getElementById('complaintForm').style.display='block'">Submit New Complaint</button>
+    {% endif %}
+</div>
+
+{% if is_student %}
+<!-- Complaint Form -->
+<div id="complaintForm" class="card" style="display: none; margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3>Submit New Complaint</h3>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('student_complaints') }}">
+            <div class="form-group">
+                <label for="subject">Subject *</label>
+                <input type="text" id="subject" name="subject" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="general">General</option>
+                        <option value="maintenance">Maintenance</option>
+                        <option value="food">Food</option>
+                        <option value="security">Security</option>
+                        <option value="cleaning">Cleaning</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description *</label>
+                <textarea id="description" name="description" rows="5" required></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Submit Complaint</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('complaintForm').style.display='none'">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if not is_student %}
+<!-- Admin Filters -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-body">
+        <form method="GET" class="filter-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status" onchange="this.form.submit()">
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                        <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Resolved</option>
+                        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" onchange="this.form.submit()">
+                        <option value="all" {% if category_filter == 'all' %}selected{% endif %}>All</option>
+                        <option value="general" {% if category_filter == 'general' %}selected{% endif %}>General</option>
+                        <option value="maintenance" {% if category_filter == 'maintenance' %}selected{% endif %}>Maintenance</option>
+                        <option value="food" {% if category_filter == 'food' %}selected{% endif %}>Food</option>
+                        <option value="security" {% if category_filter == 'security' %}selected{% endif %}>Security</option>
+                        <option value="cleaning" {% if category_filter == 'cleaning' %}selected{% endif %}>Cleaning</option>
+                        <option value="other" {% if category_filter == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Complaints Table -->
+{% if complaints %}
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                {% if not is_student %}<th>Student</th>{% endif %}
+                <th>Subject</th>
+                <th>Category</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Date</th>
+                {% if not is_student %}<th>Actions</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for complaint in complaints %}
+            <tr>
+                {% if not is_student %}
+                <td>{{ complaint.student.full_name }}</td>
+                {% endif %}
+                <td>
+                    <strong>{{ complaint.subject }}</strong>
+                    {% if complaint.description %}
+                    <br><small class="text-muted">{{ complaint.description[:50] }}...</small>
+                    {% endif %}
+                </td>
+                <td><span class="badge badge-info">{{ complaint.category }}</span></td>
+                <td>
+                    <span class="badge badge-{{ 'danger' if complaint.priority == 'urgent' else 'warning' if complaint.priority == 'high' else 'info' }}">
+                        {{ complaint.priority }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge badge-{{ 'warning' if complaint.status == 'pending' else 'primary' if complaint.status == 'in_progress' else 'success' if complaint.status == 'resolved' else 'danger' }}">
+                        {{ complaint.status.replace('_', ' ').title() }}
+                    </span>
+                </td>
+                <td>{{ complaint.created_at.strftime('%b %d, %Y') }}</td>
+                {% if not is_student %}
+                <td>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-primary dropdown-toggle" onclick="toggleDropdown('dropdown{{ complaint.id }}')">Actions</button>
+                        <div id="dropdown{{ complaint.id }}" class="dropdown-menu">
+                            <form method="POST" action="{{ url_for('admin_update_complaint', complaint_id=complaint.id) }}" style="padding: 1rem;">
+                                <div class="form-group">
+                                    <label>Status</label>
+                                    <select name="status" class="form-control">
+                                        <option value="pending" {% if complaint.status == 'pending' %}selected{% endif %}>Pending</option>
+                                        <option value="in_progress" {% if complaint.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                        <option value="resolved" {% if complaint.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                                        <option value="rejected" {% if complaint.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Admin Response</label>
+                                    <textarea name="admin_response" rows="3" class="form-control">{{ complaint.admin_response or '' }}</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block">Update</button>
+                            </form>
+                        </div>
+                    </div>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        <p class="no-data">No complaints found.</p>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function toggleDropdown(id) {
+    var dropdown = document.getElementById(id);
+    var allDropdowns = document.querySelectorAll('.dropdown-menu');
+    allDropdowns.forEach(function(d) {
+        if (d.id !== id) d.style.display = 'none';
+    });
+    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+}
+
+// Close dropdown when clicking outside
+window.onclick = function(event) {
+    if (!event.target.matches('.dropdown-toggle')) {
+        var dropdowns = document.querySelectorAll('.dropdown-menu');
+        dropdowns.forEach(function(dropdown) {
+            dropdown.style.display = 'none';
+        });
+    }
+}
+</script>
+{% endblock %}
+

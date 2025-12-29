@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Rooms - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Manage Rooms</h2>
+    <button class="btn btn-primary" onclick="document.getElementById('roomForm').style.display='block'">Add New Room</button>
+</div>
+
+<!-- Add Room Form -->
+<div id="roomForm" class="card" style="display: none; margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3>Add New Room</h3>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin_create_room') }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="room_number">Room Number *</label>
+                    <input type="text" id="room_number" name="room_number" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="floor">Floor *</label>
+                    <input type="number" id="floor" name="floor" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="capacity">Capacity *</label>
+                    <input type="number" id="capacity" name="capacity" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="room_type">Room Type</label>
+                    <select id="room_type" name="room_type">
+                        <option value="standard">Standard</option>
+                        <option value="deluxe">Deluxe</option>
+                        <option value="premium">Premium</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="amenities">Amenities</label>
+                <input type="text" id="amenities" name="amenities" placeholder="e.g., AC, WiFi, Attached Bathroom">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Create Room</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('roomForm').style.display='none'">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Search and Filter -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-body">
+        <form method="GET" class="filter-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="search">Search Room Number</label>
+                    <input type="text" id="search" name="search" value="{{ search }}" placeholder="Room number">
+                </div>
+
+                <div class="form-group">
+                    <label for="availability">Availability</label>
+                    <select id="availability" name="availability" onchange="this.form.submit()">
+                        <option value="all" {% if availability_filter == 'all' %}selected{% endif %}>All Rooms</option>
+                        <option value="available" {% if availability_filter == 'available' %}selected{% endif %}>Available</option>
+                        <option value="full" {% if availability_filter == 'full' %}selected{% endif %}>Full</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a href="{{ url_for('admin_rooms') }}" class="btn btn-secondary">Clear</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Rooms Table -->
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Room Number</th>
+                <th>Floor</th>
+                <th>Type</th>
+                <th>Capacity</th>
+                <th>Occupancy</th>
+                <th>Status</th>
+                <th>Occupants</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for data in rooms_data %}
+            {% set room = data.room %}
+            {% set students = data.students %}
+            <tr>
+                <td><strong>{{ room.room_number }}</strong></td>
+                <td>Floor {{ room.floor }}</td>
+                <td><span class="badge badge-info">{{ room.room_type.title() }}</span></td>
+                <td>{{ room.capacity }}</td>
+                <td>
+                    <strong>{{ room.current_occupancy }} / {{ room.capacity }}</strong>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ (room.current_occupancy / room.capacity * 100) }}%"></div>
+                    </div>
+                </td>
+                <td>
+                    {% if room.current_occupancy >= room.capacity %}
+                    <span class="badge badge-danger">Full</span>
+                    {% elif room.current_occupancy > 0 %}
+                    <span class="badge badge-warning">Occupied</span>
+                    {% else %}
+                    <span class="badge badge-success">Available</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if students %}
+                    <ul class="student-list">
+                        {% for student in students %}
+                        <li>{{ student.full_name }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <span class="text-muted">No occupants</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not rooms_data %}
+<div class="card">
+    <div class="card-body">
+        <p class="no-data">No rooms found.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

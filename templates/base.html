@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hostel Management System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1>🏠 Hostel Management</h1>
+            </div>
+            {% if current_user.is_authenticated %}
+            <div class="nav-menu">
+                {% if current_user.is_admin() %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Dashboard</a>
+                    <a href="{{ url_for('admin_students') }}" class="nav-link">Students</a>
+                    <a href="{{ url_for('admin_rooms') }}" class="nav-link">Rooms</a>
+                    <a href="{{ url_for('admin_complaints') }}" class="nav-link">Complaints</a>
+                    <a href="{{ url_for('admin_fees') }}" class="nav-link">Fees</a>
+                    <a href="{{ url_for('admin_room_change_requests') }}" class="nav-link">Room Changes</a>
+                    <a href="{{ url_for('admin_audit_logs') }}" class="nav-link">Audit Logs</a>
+                {% else %}
+                    <a href="{{ url_for('student_dashboard') }}" class="nav-link">Dashboard</a>
+                    <a href="{{ url_for('student_complaints') }}" class="nav-link">Complaints</a>
+                    <a href="{{ url_for('student_fees') }}" class="nav-link">Fees</a>
+                    <a href="{{ url_for('student_room_change') }}" class="nav-link">Room Change</a>
+                {% endif %}
+                <span class="nav-user">👤 {{ current_user.full_name }}</span>
+                <a href="{{ url_for('logout') }}" class="nav-link btn-logout">Logout</a>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Hostel Management System. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>
+

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Students - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Manage Students</h2>
+</div>
+
+<!-- Search and Filter -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-body">
+        <form method="GET" class="filter-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="search">Search</label>
+                    <input type="text" id="search" name="search" value="{{ search }}" placeholder="Name, username, or email">
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Filter by Status</label>
+                    <select id="status" name="status" onchange="this.form.submit()">
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Students</option>
+                        <option value="allocated" {% if status_filter == 'allocated' %}selected{% endif %}>Allocated</option>
+                        <option value="unallocated" {% if status_filter == 'unallocated' %}selected{% endif %}>Unallocated</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a href="{{ url_for('admin_students') }}" class="btn btn-secondary">Clear</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Students Table -->
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Room</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for data in students_data %}
+            {% set student = data.student %}
+            {% set allocation = data.allocation %}
+            {% set room = data.room %}
+            <tr>
+                <td>{{ student.id }}</td>
+                <td><strong>{{ student.full_name }}</strong></td>
+                <td>{{ student.username }}</td>
+                <td>{{ student.email }}</td>
+                <td>{{ student.phone or '-' }}</td>
+                <td>
+                    {% if room %}
+                    <span class="badge badge-success">{{ room.room_number }}</span>
+                    {% else %}
+                    <span class="badge badge-warning">Not Allocated</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if allocation %}
+                    <span class="badge badge-success">Allocated</span>
+                    {% else %}
+                    <span class="badge badge-danger">Unallocated</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not allocation %}
+                    <a href="{{ url_for('admin_allocate_room') }}?student_id={{ student.id }}" class="btn btn-sm btn-primary">Allocate Room</a>
+                    {% else %}
+                    <span class="text-muted">Allocated</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not students_data %}
+<div class="card">
+    <div class="card-body">
+        <p class="no-data">No students found.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

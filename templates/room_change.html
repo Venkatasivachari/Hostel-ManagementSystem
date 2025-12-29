@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Room Change Request - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Room Change Request</h2>
+</div>
+
+{% if allocation %}
+<!-- New Request Form -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3>Request Room Change</h3>
+    </div>
+    <div class="card-body">
+        <div class="info-box">
+            <p><strong>Current Room:</strong> {{ allocation.room.room_number }} (Floor {{ allocation.room.floor }})</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('student_room_change') }}">
+            <div class="form-group">
+                <label for="new_room_id">Select New Room *</label>
+                <select id="new_room_id" name="new_room_id" required>
+                    <option value="">Select Room</option>
+                    {% for room in available_rooms %}
+                    <option value="{{ room.id }}">
+                        Room {{ room.room_number }} (Floor {{ room.floor }}) - 
+                        {{ room.current_occupancy }}/{{ room.capacity }} occupied
+                        {% if room.room_type != 'standard' %} - {{ room.room_type }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if not available_rooms %}
+                <small class="text-warning">No available rooms at the moment.</small>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="reason">Reason for Change *</label>
+                <textarea id="reason" name="reason" rows="4" required placeholder="Please provide a reason for the room change request..."></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" {% if not available_rooms %}disabled{% endif %}>Submit Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        <p class="no-data">You are not allocated to any room yet.</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Request History -->
+<div class="card">
+    <div class="card-header">
+        <h3>Request History</h3>
+    </div>
+    <div class="card-body">
+        {% if requests %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Current Room</th>
+                        <th>Requested Room</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Requested Date</th>
+                        <th>Admin Response</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requests %}
+                    <tr>
+                        <td>{{ req.current_room.room_number }}</td>
+                        <td>{{ req.new_room.room_number }}</td>
+                        <td>{{ req.reason[:50] }}...</td>
+                        <td>
+                            <span class="badge badge-{{ 'warning' if req.status == 'pending' else 'success' if req.status == 'approved' else 'danger' }}">
+                                {{ req.status.upper() }}
+                            </span>
+                        </td>
+                        <td>{{ req.requested_date.strftime('%b %d, %Y') }}</td>
+                        <td>{{ req.admin_response if req.admin_response else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="no-data">No room change requests yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

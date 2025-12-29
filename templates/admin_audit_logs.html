@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Logs - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Audit Logs</h2>
+    <p>Administrative action history</p>
+</div>
+
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Admin</th>
+                <th>Action</th>
+                <th>Target Type</th>
+                <th>Target ID</th>
+                <th>Details</th>
+                <th>IP Address</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.timestamp.strftime('%b %d, %Y %H:%M:%S') }}</td>
+                <td>{{ log.admin.full_name }}</td>
+                <td><strong>{{ log.action.replace('_', ' ').title() }}</strong></td>
+                <td>{{ log.target_type or '-' }}</td>
+                <td>{{ log.target_id or '-' }}</td>
+                <td>{{ log.details or '-' }}</td>
+                <td>{{ log.ip_address or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not logs %}
+<div class="card">
+    <div class="card-body">
+        <p class="no-data">No audit logs found.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

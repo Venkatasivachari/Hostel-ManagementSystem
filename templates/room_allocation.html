@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Allocate Room - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Allocate Room to Student</h2>
+    <a href="{{ url_for('admin_students') }}" class="btn btn-secondary">Back to Students</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin_allocate_room') }}">
+            <div class="form-group">
+                <label for="student_id">Select Student *</label>
+                <select id="student_id" name="student_id" required>
+                    <option value="">Select Student</option>
+                    {% for student in unallocated_students %}
+                    <option value="{{ student.id }}" {% if request.args.get('student_id') == student.id|string %}selected{% endif %}>
+                        {{ student.full_name }} ({{ student.username }}) - {{ student.email }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if not unallocated_students %}
+                <small class="text-warning">All students are already allocated to rooms.</small>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="room_id">Select Room *</label>
+                <select id="room_id" name="room_id" required>
+                    <option value="">Select Room</option>
+                    {% for room in available_rooms %}
+                    <option value="{{ room.id }}">
+                        Room {{ room.room_number }} (Floor {{ room.floor }}) - 
+                        {{ room.current_occupancy }}/{{ room.capacity }} occupied
+                        {% if room.room_type != 'standard' %} - {{ room.room_type }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if not available_rooms %}
+                <small class="text-danger">No available rooms. All rooms are full.</small>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" {% if not unallocated_students or not available_rooms %}disabled{% endif %}>Allocate Room</button>
+                <a href="{{ url_for('admin_rooms') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

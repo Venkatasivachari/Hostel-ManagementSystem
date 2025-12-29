@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="page-header">
+        <h2>Admin Dashboard</h2>
+        <p>Overview of hostel operations</p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+                <h3>{{ stats.total_students }}</h3>
+                <p>Total Students</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🏠</div>
+            <div class="stat-content">
+                <h3>{{ stats.total_rooms }}</h3>
+                <p>Total Rooms</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+                <h3>{{ stats.occupied_rooms }}</h3>
+                <p>Occupied Rooms</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🆕</div>
+            <div class="stat-content">
+                <h3>{{ stats.available_rooms }}</h3>
+                <p>Available Rooms</p>
+            </div>
+        </div>
+
+        <div class="stat-card stat-warning">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+                <h3>{{ stats.pending_complaints }}</h3>
+                <p>Pending Complaints</p>
+            </div>
+        </div>
+
+        <div class="stat-card stat-warning">
+            <div class="stat-icon">🔄</div>
+            <div class="stat-content">
+                <h3>{{ stats.pending_room_changes }}</h3>
+                <p>Pending Room Changes</p>
+            </div>
+        </div>
+
+        <div class="stat-card stat-danger">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+                <h3>{{ stats.fees_due }}</h3>
+                <p>Fees Due</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="dashboard-grid">
+        <!-- Recent Complaints -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3>📝 Recent Complaints</h3>
+                <a href="{{ url_for('admin_complaints') }}" class="btn btn-sm btn-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_complaints %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Subject</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for complaint in recent_complaints %}
+                            <tr>
+                                <td>{{ complaint.student.full_name }}</td>
+                                <td>{{ complaint.subject[:30] }}...</td>
+                                <td>
+                                    <span class="badge badge-{{ 'warning' if complaint.status == 'pending' else 'success' if complaint.status == 'resolved' else 'primary' }}">
+                                        {{ complaint.status.replace('_', ' ').title() }}
+                                    </span>
+                                </td>
+                                <td>{{ complaint.created_at.strftime('%b %d') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="no-data">No complaints yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Allocations -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3>🏠 Recent Room Allocations</h3>
+                <a href="{{ url_for('admin_rooms') }}" class="btn btn-sm btn-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_allocations %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Room</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for allocation in recent_allocations %}
+                            <tr>
+                                <td>{{ allocation.student.full_name }}</td>
+                                <td>{{ allocation.room.room_number }}</td>
+                                <td>{{ allocation.allocated_date.strftime('%b %d, %Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="no-data">No allocations yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="dashboard-section">
+        <h3>Quick Actions</h3>
+        <div class="action-buttons">
+            <a href="{{ url_for('admin_allocate_room') }}" class="btn btn-primary">Allocate Room</a>
+            <a href="{{ url_for('admin_students') }}" class="btn btn-secondary">Manage Students</a>
+            <a href="{{ url_for('admin_rooms') }}" class="btn btn-secondary">Manage Rooms</a>
+            <a href="{{ url_for('admin_complaints', status='pending') }}" class="btn btn-warning">View Pending Complaints</a>
+            <a href="{{ url_for('admin_room_change_requests', status='pending') }}" class="btn btn-warning">View Pending Room Changes</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

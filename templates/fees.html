@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_student %}My Fees{% else %}Manage Fees{% endif %} - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>{% if is_student %}My Fees{% else %}Fee Management{% endif %}</h2>
+    {% if not is_student %}
+    <button class="btn btn-primary" onclick="document.getElementById('feeForm').style.display='block'">Create Fee Record</button>
+    {% endif %}
+</div>
+
+{% if not is_student %}
+<!-- Create Fee Form -->
+<div id="feeForm" class="card" style="display: none; margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3>Create New Fee Record</h3>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin_create_fee') }}">
+            <div class="form-group">
+                <label for="student_id">Student *</label>
+                <select id="student_id" name="student_id" required>
+                    <option value="">Select Student</option>
+                    {% if all_students %}
+                    {% for student in all_students %}
+                    <option value="{{ student.id }}">{{ student.full_name }} ({{ student.username }})</option>
+                    {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="amount">Amount (₹) *</label>
+                    <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="due_date">Due Date *</label>
+                    <input type="date" id="due_date" name="due_date" required>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Create Fee</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('feeForm').style.display='none'">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-body">
+        <form method="GET" class="filter-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="search">Search</label>
+                    <input type="text" id="search" name="search" value="{{ search }}" placeholder="Student name or username">
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Payment Status</label>
+                    <select id="status" name="status" onchange="this.form.submit()">
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+                        <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option>
+                        <option value="due" {% if status_filter == 'due' %}selected{% endif %}>Due</option>
+                        <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a href="{{ url_for('admin_fees') }}" class="btn btn-secondary">Clear</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Fees Table -->
+{% if fees %}
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                {% if not is_student %}<th>Student</th>{% endif %}
+                <th>Amount</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                {% if not is_student %}
+                <th>Paid Date</th>
+                <th>Payment Method</th>
+                <th>Actions</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for fee in fees %}
+            <tr>
+                {% if not is_student %}
+                <td>{{ fee.student.full_name }}<br><small class="text-muted">{{ fee.student.username }}</small></td>
+                {% endif %}
+                <td><strong>₹{{ "%.2f"|format(fee.amount) }}</strong></td>
+                <td>{{ fee.due_date.strftime('%b %d, %Y') }}</td>
+                <td>
+                    <span class="badge badge-{{ 'success' if fee.payment_status == 'paid' else 'danger' if fee.payment_status == 'overdue' else 'warning' }}">
+                        {{ fee.payment_status.upper() }}
+                    </span>
+                </td>
+                {% if not is_student %}
+                <td>{{ fee.paid_date.strftime('%b %d, %Y') if fee.paid_date else '-' }}</td>
+                <td>{{ fee.payment_method or '-' }}</td>
+                <td>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-primary dropdown-toggle" onclick="toggleDropdown('dropdown{{ fee.id }}')">Update</button>
+                        <div id="dropdown{{ fee.id }}" class="dropdown-menu">
+                            <form method="POST" action="{{ url_for('admin_update_fee', fee_id=fee.id) }}" style="padding: 1rem;">
+                                <div class="form-group">
+                                    <label>Payment Status</label>
+                                    <select name="payment_status" class="form-control" required>
+                                        <option value="due" {% if fee.payment_status == 'due' %}selected{% endif %}>Due</option>
+                                        <option value="paid" {% if fee.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+                                        <option value="overdue" {% if fee.payment_status == 'overdue' %}selected{% endif %}>Overdue</option>
+                                    </select>
+                                </div>
+                                {% if fee.payment_status != 'paid' %}
+                                <div class="form-group">
+                                    <label>Payment Method</label>
+                                    <select name="payment_method" class="form-control">
+                                        <option value="">Select method</option>
+                                        <option value="cash">Cash</option>
+                                        <option value="online">Online</option>
+                                        <option value="bank_transfer">Bank Transfer</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Transaction ID</label>
+                                    <input type="text" name="transaction_id" class="form-control">
+                                </div>
+                                {% endif %}
+                                <button type="submit" class="btn btn-primary btn-block">Update</button>
+                            </form>
+                        </div>
+                    </div>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        <p class="no-data">No fee records found.</p>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function toggleDropdown(id) {
+    var dropdown = document.getElementById(id);
+    var allDropdowns = document.querySelectorAll('.dropdown-menu');
+    allDropdowns.forEach(function(d) {
+        if (d.id !== id) d.style.display = 'none';
+    });
+    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+}
+
+window.onclick = function(event) {
+    if (!event.target.matches('.dropdown-toggle')) {
+        var dropdowns = document.querySelectorAll('.dropdown-menu');
+        dropdowns.forEach(function(dropdown) {
+            dropdown.style.display = 'none';
+        });
+    }
+}
+</script>
+{% endblock %}
+

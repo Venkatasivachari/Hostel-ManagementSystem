@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - Hostel Management{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="page-header">
+        <h2>Welcome, {{ current_user.full_name }}!</h2>
+        <p>Student Dashboard</p>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Room Information Card -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3>🏠 Room Information</h3>
+            </div>
+            <div class="card-body">
+                {% if room %}
+                    <div class="info-item">
+                        <span class="info-label">Room Number:</span>
+                        <span class="info-value">{{ room.room_number }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Floor:</span>
+                        <span class="info-value">Floor {{ room.floor }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Room Type:</span>
+                        <span class="info-value">{{ room.room_type.title() }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Occupancy:</span>
+                        <span class="info-value">{{ room.current_occupancy }} / {{ room.capacity }}</span>
+                    </div>
+                    {% if room.amenities %}
+                    <div class="info-item">
+                        <span class="info-label">Amenities:</span>
+                        <span class="info-value">{{ room.amenities }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="info-item">
+                        <span class="info-label">Allocated Date:</span>
+                        <span class="info-value">{{ allocation.allocated_date.strftime('%B %d, %Y') }}</span>
+                    </div>
+                {% else %}
+                    <p class="no-data">You are not allocated to any room yet. Please contact the administrator.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Fee Status Card -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3>💰 Fee Status</h3>
+            </div>
+            <div class="card-body">
+                {% if fee %}
+                    <div class="info-item">
+                        <span class="info-label">Amount:</span>
+                        <span class="info-value">₹{{ "%.2f"|format(fee.amount) }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Due Date:</span>
+                        <span class="info-value">{{ fee.due_date.strftime('%B %d, %Y') }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Status:</span>
+                        <span class="badge badge-{{ 'success' if fee.payment_status == 'paid' else 'danger' }}">
+                            {{ fee.payment_status.upper() }}
+                        </span>
+                    </div>
+                    {% if fee.paid_date %}
+                    <div class="info-item">
+                        <span class="info-label">Paid Date:</span>
+                        <span class="info-value">{{ fee.paid_date.strftime('%B %d, %Y') }}</span>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <p class="no-data">No fee records found.</p>
+                {% endif %}
+                <div class="card-actions">
+                    <a href="{{ url_for('student_fees') }}" class="btn btn-secondary">View All Fees</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Room Change Request Card -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3>🔄 Room Change Request</h3>
+            </div>
+            <div class="card-body">
+                {% if room_change_request %}
+                    <div class="info-item">
+                        <span class="info-label">Status:</span>
+                        <span class="badge badge-{{ 'warning' if room_change_request.status == 'pending' else 'info' }}">
+                            {{ room_change_request.status.upper() }}
+                        </span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Requested Room:</span>
+                        <span class="info-value">{{ room_change_request.new_room.room_number }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Reason:</span>
+                        <span class="info-value">{{ room_change_request.reason[:50] }}...</span>
+                    </div>
+                {% else %}
+                    <p class="no-data">No pending room change requests.</p>
+                {% endif %}
+                {% if room %}
+                <div class="card-actions">
+                    <a href="{{ url_for('student_room_change') }}" class="btn btn-secondary">Request Room Change</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Complaints -->
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h3>📝 Recent Complaints</h3>
+            <a href="{{ url_for('student_complaints') }}" class="btn btn-primary">View All</a>
+        </div>
+        {% if complaints %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in complaints %}
+                    <tr>
+                        <td>{{ complaint.subject }}</td>
+                        <td><span class="badge badge-info">{{ complaint.category }}</span></td>
+                        <td>
+                            <span class="badge badge-{{ 'warning' if complaint.status == 'pending' else 'success' if complaint.status == 'resolved' else 'primary' }}">
+                                {{ complaint.status.replace('_', ' ').title() }}
+                            </span>
+                        </td>
+                        <td><span class="badge badge-{{ 'danger' if complaint.priority == 'urgent' else 'warning' if complaint.priority == 'high' else 'info' }}">{{ complaint.priority }}</span></td>
+                        <td>{{ complaint.created_at.strftime('%b %d, %Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="no-data">No complaints submitted yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
